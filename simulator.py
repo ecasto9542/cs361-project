@@ -31,21 +31,37 @@ def generate_problem(
     n_servers: int = 10,
     n_vms: int = 20,
     seed: int | None = None,
+    workload_type: str = "mixed",
 ) -> tuple[list[Server], list[VM]]:
-    """Generate a 2D bin-packing instance with asymmetric VM profiles.
+    """Generate a VM placement problem instance.
 
-    Even-indexed VMs are CPU-heavy/memory-light; odd-indexed are CPU-light/
-    memory-heavy. This asymmetry makes the placement problem harder and lets
-    the SA optimizer meaningfully improve on a random initial assignment.
+    workload_type controls the VM demand distribution:
+      "mixed"       - alternating CPU-heavy and memory-heavy VMs (default)
+      "balanced"    - CPU and memory both uniform in [20, 40]
+      "cpu_heavy"   - CPU uniform in [40, 65], memory uniform in [5, 25]
+      "memory_heavy"- CPU uniform in [5, 25], memory uniform in [40, 65]
     """
+    if workload_type not in ("mixed", "balanced", "cpu_heavy", "memory_heavy"):
+        raise ValueError(f"Unknown workload_type: {workload_type!r}")
+
     rng = random.Random(seed)
     servers = [Server(i) for i in range(n_servers)]
     vms = []
     for i in range(n_vms):
-        if i % 2 == 0:
+        if workload_type == "mixed":
+            if i % 2 == 0:
+                cpu = rng.uniform(40, 65)
+                mem = rng.uniform(5, 25)
+            else:
+                cpu = rng.uniform(5, 25)
+                mem = rng.uniform(40, 65)
+        elif workload_type == "balanced":
+            cpu = rng.uniform(20, 40)
+            mem = rng.uniform(20, 40)
+        elif workload_type == "cpu_heavy":
             cpu = rng.uniform(40, 65)
             mem = rng.uniform(5, 25)
-        else:
+        else:  # memory_heavy
             cpu = rng.uniform(5, 25)
             mem = rng.uniform(40, 65)
         vms.append(VM(i, cpu, mem))
